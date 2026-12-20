@@ -88,8 +88,19 @@ abstract class AbstractPlayerService : MediaLibraryService(), MediaLibrarySessio
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            // show a toast on errors
-            toastFromMainThread(error.localizedMessage.orEmpty())
+            // Media3 has already applied its load retry policy. Preserve the
+            // watch position and stop automatic replay after a terminal error.
+            saveWatchPosition()
+            exoPlayer?.pause()
+            val attestationRequired = generateSequence<Throwable>(error) { it.cause }
+                .take(12)
+                .any { it.message?.contains("Attestation required", ignoreCase = true) == true }
+            val message = if (attestationRequired) {
+                "Сервер требует проверки подлинности клиента. Воспроизведение остановлено."
+            } else {
+                error.localizedMessage.orEmpty()
+            }
+            toastFromMainThread(message)
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {

@@ -347,11 +347,9 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
          */
         override fun onPlayerError(error: PlaybackException) {
             super.onPlayerError(error)
-            try {
-                playerController.play()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
+            // Do not immediately re-enter the media loader after a terminal error.
+            // Any normal Media3 load retries occur before onPlayerError.
+            bufferingTimeoutTask?.let { handler.removeCallbacks(it) }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
